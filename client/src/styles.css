@@ -372,11 +372,6 @@ ngb-tooltip-window,
   height: 85vh;
 }
 
-/* ── Disable Leaflet Attribution Footer ── */
-.leaflet-control-attribution {
-  display: none !important;
-}
-
 /* Side Filter Modal Styling - Repositions modals to the right-center of the screen */
 .side-filter-modal .modal-dialog {
   position: fixed;

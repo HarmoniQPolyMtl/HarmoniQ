@@ -32,8 +32,8 @@ export interface WindMapAnnualResponse {
   };
 }
 
-// Water color on the CartoDB light basemap
-const WATER_COLOR = { r: 212, g: 218, b: 220 }; // #d4dadc
+// Water fill in the OpenStreetMap Standard style (#aad3df)
+const WATER_COLOR = { r: 170, g: 211, b: 223 };
 const WATER_COLOR_TOLERANCE = 12;
 
 // Types that are NOT allowed on water
@@ -186,16 +186,16 @@ export class MapService {
 
     const map = L.map('map', {
       zoomControl: false,
-      attributionControl: false,
       maxZoom: 12,
       minZoom: 5
     }).setView([52.9399, -67], 4);
+    map.attributionControl.setPosition('bottomleft').setPrefix(false);
 
-    // Texture of the map, could be fun to add some more
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
+    const basemap = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       crossOrigin: 'anonymous',
-    } as any).addTo(map);
+      referrerPolicy: 'strict-origin-when-cross-origin',
+    }).addTo(map);
 
     var bounds: L.LatLngBoundsExpression = [
       [40.0, -90.0],
@@ -231,7 +231,7 @@ export class MapService {
         return;
       }
       // Check if drop is on water and type is blocked
-      const isOnWater = self.isPixelWater(map, x, y);
+      const isOnWater = self.isPixelWater(map, basemap, x, y);
       const blockedLabel = WATER_BLOCKED_TYPES[type];
 
       if (isOnWater && blockedLabel) {
@@ -704,13 +704,18 @@ export class MapService {
   }
 
   /**
-   * Check if a pixel on the map corresponds to water by reading the tile color.
+   * Check if a pixel corresponds to water by reading the basemap tile color.
    */
-  private isPixelWater(map: L.Map, containerX: number, containerY: number): boolean {
+  private isPixelWater(
+    map: L.Map,
+    basemap: L.TileLayer,
+    containerX: number,
+    containerY: number,
+  ): boolean {
     try {
       const container = map.getContainer();
-      const tilePane = container.querySelector('.leaflet-tile-pane') as HTMLElement;
-      if (!tilePane) return false;
+      const tileContainer = basemap.getContainer();
+      if (!tileContainer) return false;
 
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
@@ -719,8 +724,7 @@ export class MapService {
       canvas.width = container.clientWidth;
       canvas.height = container.clientHeight;
 
-      // Get all visible tile images
-      const tileImages = tilePane.querySelectorAll('img.leaflet-tile') as NodeListOf<HTMLImageElement>;
+      const tileImages = tileContainer.querySelectorAll<HTMLImageElement>('img.leaflet-tile');
 
       for (const img of Array.from(tileImages)) {
         if (!img.complete || img.naturalWidth === 0) continue;
